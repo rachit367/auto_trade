@@ -1,0 +1,29 @@
+{
+  "name": "tele-signal-automation",
+  "version": "1.0.0",
+  "description": "AI Trading Automation System — Reads Telegram signals, analyzes with LLM, executes trades via Upstox",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "input": "^1.0.1",
+    "mongoose": "^9.3.0",
+    "node-cron": "^3.0.3",
+    "openai": "^4.52.7",
+    "telegram": "^2.26.22",
+    "upstox-js-sdk": "^2.22.0",
+    "winston": "^3.13.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

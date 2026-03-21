@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alpha Upstox — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0e17;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1a1f35 0%, #0d1117 100%);
+    border-bottom: 1px solid #1e293b;
+    padding: 16px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ── Mode badge ── */
+  .mode-badge {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .mode-sandbox { background: #1e3a5f; color: #60a5fa; }
+  .mode-live    { background: #3b1f1f; color: #f87171; }
+
+  /* ── SSE indicator ── */
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #475569;
+    display: inline-block;
+    transition: background 0.3s;
+  }
+  .live-dot.connected { background: #34d399; box-shadow: 0 0 6px #34d399; animation: pulse 2s infinite; }
+  .live-dot.error     { background: #f87171; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .live-label { font-size: 11px; color: #475569; }
+  .live-label.connected { color: #34d399; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-ghost { background: #1e293b; color: #94a3b8; border-color: #334155; }
+  .btn-ghost:hover { background: #334155; color: #e2e8f0; }
+  .btn-to-live { background: #1f1212; color: #f87171; border-color: #7f1d1d; }
+  .btn-to-live:hover { background: #3b1f1f; }
+  .btn-to-sandbox { background: #0f1f35; color: #60a5fa; border-color: #1e40af; }
+  .btn-to-sandbox:hover { background: #1e3a5f; }
+  .btn-danger { background: #1f1212; color: #f87171; border-color: #7f1d1d; padding: 4px 10px; font-size: 11px; }
+  .btn-danger:hover { background: #3b1f1f; }
+  .btn-warn   { background: #1c1407; color: #fbbf24; border-color: #78350f; padding: 4px 10px; font-size: 11px; }
+  .btn-warn:hover { background: #2d1f0a; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── Sandbox banner ── */
+  .sandbox-banner {
+    background: linear-gradient(90deg, #1e3a5f 0%, #172554 100%);
+    border-bottom: 1px solid rgba(37,99,235,0.2);
+    padding: 9px 28px;
+    font-size: 12px;
+    color: #93c5fd;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sandbox-banner strong { color: #60a5fa; }
+
+  /* ── Layout ── */
+  .container { padding: 20px 28px; max-width: 1500px; margin: 0 auto; }
+
+  /* ── Cards grid ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: #334155; }
+  .card-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 6px; }
+  .card-value { font-size: 22px; font-weight: 700; }
+  .card-sub   { font-size: 11px; color: #475569; margin-top: 3px; }
+
+  /* ── Funds row (live only) ── */
+  .funds-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .funds-card {
+    background: #0d1117;
+    border: 1px solid #1a2744;
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .funds-card .card-title { color: #4b6a9b; }
+  .funds-card .card-value { font-size: 18px; color: #93c5fd; }
+
+  /* ── Sections ── */
+  .section {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid #1e293b;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-body { padding: 0; }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left;
+    padding: 9px 14px;
+    background: #0f172a;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td { padding: 9px 14px; border-top: 1px solid #1e293b; vertical-align: middle; }
+  tr:hover td { background: #0f172a; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-buy      { background: #064e3b; color: #34d399; }
+  .badge-sell     { background: #3b1f1f; color: #f87171; }
+  .badge-open     { background: #1e3a5f; color: #60a5fa; }
+  .badge-pending  { background: #422006; color: #fbbf24; }
+  .badge-filled, .badge-complete, .badge-traded { background: #064e3b; color: #34d399; }
+  .badge-rejected, .badge-cancelled { background: #3b1f1f; color: #f87171; }
+
+  /* ── P&L colours ── */
+  .positive { color: #34d399; }
+  .negative { color: #f87171; }
+  .neutral  { color: #94a3b8; }
+
+  /* ── Ltp flash animation ── */
+  @keyframes ltpFlash { 0%{background:#1e3a2f} 100%{background:transparent} }
+  .ltp-up   { animation: ltpFlash 0.6s ease-out; }
+
+  /* ── Two-col layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .empty { text-align: center; padding: 28px; color: #475569; font-size: 13px; }
+  .updated-at { font-size: 11px; color: #475569; }
+
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .header  { flex-direction: column; gap: 10px; align-items: flex-start; }
+    .container { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <h1>&#9889; Alpha Upstox</h1>
+  <div class="header-right">
+    <span class="mode-badge" id="modeBadge">...</span>
+    <button class="btn" id="switchModeBtn" style="display:none" onclick="switchMode()"></button>
+    <span class="live-dot" id="liveDot" title="SSE connection"></span>
+    <span class="live-label" id="liveLabel">Connecting...</span>
+    <span class="updated-at" id="updatedAt"></span>
+    <button class="btn btn-ghost" onclick="refreshAll()">&#8635; Refresh</button>
+  </div>
+</div>
+
+<!-- ── Sandbox banner ── -->
+<div id="sandboxBanner" style="display:none" class="sandbox-banner">
+  &#128300; <strong>Sandbox Mode</strong> &mdash; Virtual trading. P&amp;L tracked locally. No real money involved. WebSocket live prices not available.
+</div>
+
+<div class="container">
+
+  <!-- ── P&L Cards ── -->
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-title">Realized P&amp;L</div>
+      <div class="card-value neutral" id="realizedPnl">&#8377;0.00</div>
+      <div class="card-sub">Closed trades today</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Unrealized P&amp;L</div>
+      <div class="card-value neutral" id="unrealizedPnl">&#8377;0.00</div>
+      <div class="card-sub">Open positions</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Total P&amp;L</div>
+      <div class="card-value neutral" id="totalPnl">&#8377;0.00</div>
+      <div class="card-sub">Realized + Unrealized</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Trades Today</div>
+      <div class="card-value neutral" id="tradesToday">0</div>
+      <div class="card-sub" id="maxTradesSub"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Win Rate</div>
+      <div class="card-value neutral" id="winRate">&mdash;</div>
+      <div class="card-sub" id="winRateSub">all time</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Total Closed</div>
+      <div class="card-value neutral" id="totalTradesAll">0</div>
+      <div class="card-sub" id="totalPnlAll">all time P&amp;L</div>
+    </div>
+  </div>
+
+  <!-- ── Funds & Margin (live mode only) ── -->
+  <div id="fundsRow" class="funds-row" style="display:none">
+    <div class="funds-card">
+      <div class="card-title">&#128176; Available Margin</div>
+      <div class="card-value" id="availableMargin">&mdash;</div>
+    </div>
+    <div class="funds-card">
+      <div class="card-title">&#128073; Used Margin</div>
+      <div class="card-value" id="usedMargin">&mdash;</div>
+    </div>
+    <div class="funds-card">
+      <div class="card-title">&#128181; Net Cash</div>
+      <div class="card-value" id="netCash">&mdash;</div>
+    </div>
+    <div class="funds-card">
+      <div class="card-title">&#128200; SPAN Margin</div>
+      <div class="card-value" id="spanMargin">&mdash;</div>
+    </div>
+  </div>
+
+  <!-- ── Active Trades ── -->
+  <div class="section">
+    <div class="section-header">
+      <span>&#128200; Active Trades</span>
+      <span class="badge badge-open" id="activeCount">0 open</span>
+    </div>
+    <div class="section-body" id="tradesTable"><div class="empty">Loading...</div></div>
+  </div>
+
+  <div class="two-col">
+    <!-- ── Orders ── -->
+    <div class="section">
+      <div class="section-header">
+        <span id="ordersTitle">&#128203; Orders</span>
+      </div>
+      <div class="section-body" id="ordersTable"><div class="empty">Loading...</div></div>
+    </div>
+
+    <!-- ── Closed Trades Journal ── -->
+    <div class="section">
+      <div class="section-header"><span>&#128220; Closed Trades</span></div>
+      <div class="section-body" id="journalTable"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+'use strict';
+
+// ── State ──────────────────────────────────────────────────────
+let isSandbox = true;
+let currentSnapshot = null;
+let sseConnected = false;
+
+// ── Helpers ────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const pnlClass = (v) => v > 0 ? 'positive' : v < 0 ? 'negative' : 'neutral';
+const rupee = (v) => (v >= 0 ? '+' : '') + '\u20b9' + Number(v || 0).toFixed(2);
+const plain = (v) => '\u20b9' + Number(v || 0).toFixed(2);
+
+function timeAgo(d) {
+  const s = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (s < 60)    return s + 's ago';
+  if (s < 3600)  return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+}
+
+async function fetchJSON(url) {
+  try { const r = await fetch(url); return await r.json(); }
+  catch { return null; }
+}
+
+function setCardValue(id, text, cls) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = text;
+  if (cls) el.className = 'card-value ' + cls;
+}
+
+// ── SSE connection ─────────────────────────────────────────────
+function connectSSE() {
+  const es = new EventSource('/api/stream');
+
+  es.onopen = () => {
+    sseConnected = true;
+    $('liveDot').className = 'live-dot connected';
+    $('liveLabel').textContent = 'Live';
+    $('liveLabel').className = 'live-label connected';
+  };
+
+  es.onmessage = (e) => {
+    try {
+      if (!sseConnected) {
+        sseConnected = true;
+        $('liveDot').className = 'live-dot connected';
+        $('liveLabel').textContent = 'Live';
+        $('liveLabel').className = 'live-label connected';
+      }
+      const { type, payload } = JSON.parse(e.data);
+      if (type === 'ltp' || type === 'snapshot') {
+        currentSnapshot = payload;
+        renderSnapshot(payload);
+        $('updatedAt').textContent = 'Live \u2022 ' + new Date().toLocaleTimeString();
+      }
+    } catch (_) {}
+  };
+
+  es.onerror = () => {
+    sseConnected = false;
+    $('liveDot').className = 'live-dot error';
+    $('liveLabel').textContent = 'Reconnecting...';
+    $('liveLabel').className = 'live-label';
+    // EventSource auto-reconnects; we just update the indicator
+  };
+}
+
+// ── Render snapshot (P&L cards + active trades) ───────────────
+function renderSnapshot(d) {
+  if (!d) return;
+
+  setCardValue('realizedPnl',   rupee(d.realizedPnL),   pnlClass(d.realizedPnL));
+  setCardValue('unrealizedPnl', rupee(d.unrealizedPnL), pnlClass(d.unrealizedPnL));
+  setCardValue('totalPnl',      rupee(d.totalPnL),      pnlClass(d.totalPnL));
+  setCardValue('tradesToday',   d.tradesToday || '0',   'neutral');
+
+  const trades = d.activeTrades || [];
+  $('activeCount').textContent = trades.length + ' open';
+  renderTradesTable(trades);
+
+  if (isSandbox) renderLocalOrders(d.pendingOrders || []);
+}
+
+function renderTradesTable(trades) {
+  if (trades.length === 0) {
+    $('tradesTable').innerHTML =
+      '<div class="empty">No active trades' +
+      (isSandbox ? ' \u2014 signals from Telegram will appear here' : '') +
+      '</div>';
+    return;
+  }
+
+  let html = '<table><tr>' +
+    '<th>Symbol</th><th>Type</th><th>Dir</th><th>Qty</th>' +
+    '<th>Entry</th><th>LTP</th><th>Live P&amp;L</th>' +
+    '<th>SL</th><th>Targets</th><th>Opened</th><th>Action</th>' +
+    '</tr>';
+
+  trades.forEach(t => {
+    const pnl = t.livePnL || 0;
+    const ltp = t.liveLTP || 0;
+    const type = (t.instrument_type || '') +
+      (t.option_type  ? ' ' + t.option_type  : '') +
+      (t.strike_price ? ' ' + t.strike_price : '');
+
+    html += '<tr>' +
+      '<td><strong>' + (t.symbol || '—') + '</strong></td>' +
+      '<td>' + (type || '—') + '</td>' +
+      '<td><span class="badge badge-' + (t.direction || '').toLowerCase() + '">' + (t.direction || '—') + '</span></td>' +
+      '<td>' + (t.quantity || 0) + '</td>' +
+      '<td>' + plain(t.entry_price) + '</td>' +
+      '<td id="ltp-' + t.tradeKey + '">' + (ltp ? plain(ltp) : '<span style="color:#475569">—</span>') + '</td>' +
+      '<td class="' + pnlClass(pnl) + '" id="pnl-' + t.tradeKey + '"><strong>' + rupee(pnl) + '</strong></td>' +
+      '<td>' + (t.stop_loss || '—') + '</td>' +
+      '<td>' + (Array.isArray(t.targets) ? t.targets.join(', ') : '—') + '</td>' +
+      '<td>' + timeAgo(t.openedAt) + '</td>' +
+      '<td><button class="btn btn-danger" onclick="exitTrade(\'' + t.tradeKey + '\', this)">Exit</button></td>' +
+      '</tr>';
+  });
+
+  html += '</table>';
+  $('tradesTable').innerHTML = html;
+}
+
+function renderLocalOrders(pending) {
+  if (!pending || pending.length === 0) {
+    $('ordersTable').innerHTML = '<div class="empty">No pending orders</div>';
+    return;
+  }
+  let html = '<table><tr><th>Symbol</th><th>Type</th><th>Dir</th><th>Status</th><th>Created</th><th>Action</th></tr>';
+  pending.forEach(o => {
+    html += '<tr>' +
+      '<td>' + (o.symbol || '—') + '</td>' +
+      '<td>' + (o.orderType || '—') + '</td>' +
+      '<td>' + (o.direction || '—') + '</td>' +
+      '<td><span class="badge badge-pending">PENDING</span></td>' +
+      '<td>' + timeAgo(o.createdAt) + '</td>' +
+      '<td><button class="btn btn-warn" onclick="cancelOrder(\'' + o.orderId + '\', this)">Cancel</button></td>' +
+      '</tr>';
+  });
+  html += '</table>';
+  $('ordersTable').innerHTML = html;
+}
+
+// ── Mode detection & switching ─────────────────────────────────
+async function detectMode() {
+  const d = await fetchJSON('/health');
+  if (!d) return;
+  applyMode(d.mode);
+}
+
+function applyMode(mode) {
+  isSandbox = mode === 'sandbox';
+  const badge = $('modeBadge');
+  badge.textContent = mode.toUpperCase();
+  badge.className = 'mode-badge mode-' + mode;
+
+  const btn = $('switchModeBtn');
+  if (isSandbox) {
+    $('sandboxBanner').style.display = 'flex';
+    $('fundsRow').style.display = 'none';
+    $('ordersTitle').textContent = '\uD83D\uDCCB Pending Orders (Local)';
+    btn.textContent = '\uD83D\uDD34 Switch to Live';
+    btn.className = 'btn btn-to-live';
+    btn.dataset.target = 'live';
+  } else {
+    $('sandboxBanner').style.display = 'none';
+    $('fundsRow').style.display = 'grid';
+    $('ordersTitle').textContent = '\uD83D\uDCCB Order Book (Upstox)';
+    btn.textContent = '\uD83E\uDDEA Switch to Sandbox';
+    btn.className = 'btn btn-to-sandbox';
+    btn.dataset.target = 'sandbox';
+    loadFunds();
+  }
+  btn.style.display = 'inline-block';
+  btn.disabled = false;
+}
+
+async function switchMode() {
+  const btn = $('switchModeBtn');
+  const target = btn.dataset.target;
+  if (target === 'live') {
+    if (!confirm('Switch to LIVE mode?\n\nReal trades will be placed on Upstox.\nMake sure your live credentials are configured in .env.')) return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Switching...';
+  try {
+    const r = await fetch('/api/mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: target }),
+    });
+    const d = await r.json();
+    if (d.status === 'ok') {
+      applyMode(d.mode);
+      if (d.mode === 'live' && !d.tokenValid) {
+        // Token missing or expired — send to Upstox login page
+        window.location.href = '/auth';
+        return;
+      }
+      refreshAll();
+    } else {
+      alert('Switch failed: ' + (d.message || 'Unknown error'));
+      btn.disabled = false;
+    }
+  } catch (e) {
+    alert('Switch failed: ' + e.message);
+    btn.disabled = false;
+  }
+}
+
+// ── Load functions ─────────────────────────────────────────────
+async function loadStatus() {
+  const d = await fetchJSON('/status');
+  if (d) {
+    currentSnapshot = d;
+    renderSnapshot(d);
+  }
+}
+
+async function loadOrders() {
+  if (isSandbox) return; // handled via SSE snapshot pendingOrders
+  const d = await fetchJSON('/orders');
+  const orders = d?.data || [];
+  if (orders.length === 0) {
+    $('ordersTable').innerHTML = '<div class="empty">No orders today</div>';
+    return;
+  }
+  let html = '<table><tr><th>Symbol</th><th>Type</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th><th>Action</th></tr>';
+  orders.slice(0, 30).forEach(o => {
+    const st = (o.status || '').toLowerCase().replace(/\s+/g, '');
+    const cls = st.includes('complet') || st.includes('trad') || st.includes('fill') ? 'filled' :
+                st.includes('reject') || st.includes('cancel') ? 'rejected' : 'pending';
+    const canCancel = cls === 'pending';
+    html += '<tr>' +
+      '<td>' + (o.trading_symbol || o.instrument_token || '—') + '</td>' +
+      '<td>' + (o.order_type || '—') + '</td>' +
+      '<td><span class="badge badge-' + (o.transaction_type || '').toLowerCase() + '">' + (o.transaction_type || '—') + '</span></td>' +
+      '<td>' + (o.quantity || 0) + '</td>' +
+      '<td>' + plain(o.price || o.average_price) + '</td>' +
+      '<td><span class="badge badge-' + cls + '">' + (o.status || '—') + '</span></td>' +
+      '<td>' + (canCancel ? '<button class="btn btn-warn" onclick="cancelOrder(\'' + o.order_id + '\', this)">Cancel</button>' : '—') + '</td>' +
+      '</tr>';
+  });
+  html += '</table>';
+  $('ordersTable').innerHTML = html;
+}
+
+async function loadJournal() {
+  const d = await fetchJSON('/journal?limit=15');
+  const trades = d?.data || [];
+  if (trades.length === 0) {
+    $('journalTable').innerHTML = '<div class="empty">No closed trades yet</div>';
+    return;
+  }
+  let html = '<table><tr><th>Symbol</th><th>Dir</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Reason</th><th>Closed</th></tr>';
+  trades.forEach(t => {
+    const pnl = t.pnl || 0;
+    html += '<tr>' +
+      '<td>' + (t.symbol || '—') + '</td>' +
+      '<td><span class="badge badge-' + (t.direction || '').toLowerCase() + '">' + (t.direction || '—') + '</span></td>' +
+      '<td>' + plain(t.entry_price) + '</td>' +
+      '<td>' + plain(t.exit_price) + '</td>' +
+      '<td class="' + pnlClass(pnl) + '"><strong>' + rupee(pnl) + '</strong></td>' +
+      '<td style="color:#64748b;font-size:11px">' + (t.exit_reason || '—') + '</td>' +
+      '<td>' + timeAgo(t.closedAt) + '</td></tr>';
+  });
+  html += '</table>';
+  $('journalTable').innerHTML = html;
+}
+
+async function loadStats() {
+  const d = await fetchJSON('/stats');
+  const s = d?.data;
+  if (!s) return;
+  const wr = $('winRate');
+  if (wr) {
+    wr.textContent = s.winRate != null ? s.winRate.toFixed(1) + '%' : '\u2014';
+    wr.className = 'card-value ' + (s.winRate >= 50 ? 'positive' : s.winRate > 0 ? 'negative' : 'neutral');
+  }
+  const ws = $('winRateSub');  if (ws) ws.textContent = (s.winningTrades || 0) + 'W / ' + (s.losingTrades || 0) + 'L';
+  const tt = $('totalTradesAll'); if (tt) tt.textContent = s.totalTrades || '0';
+  const tp = $('totalPnlAll');    if (tp) tp.textContent = 'all time: ' + rupee(s.totalPnL || 0);
+}
+
+async function loadFunds() {
+  if (isSandbox) return;
+  const d = await fetchJSON('/margin?segment=SEC');
+  const eq = d?.data?.equity || d?.data;
+  if (!eq) return;
+  const fmt = (v) => v != null ? plain(v) : '\u2014';
+  $('availableMargin').textContent = fmt(eq.available_margin);
+  $('usedMargin').textContent      = fmt(eq.used_margin);
+  $('netCash').textContent         = fmt(eq.net_cash_balance ?? eq.notional_cash);
+  $('spanMargin').textContent      = fmt(eq.span_margin);
+}
+
+// ── Actions ────────────────────────────────────────────────────
+async function exitTrade(tradeKey, btn) {
+  if (!confirm('Exit trade: ' + tradeKey + '?\n\nThis will place a MARKET sell order.')) return;
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const r = await fetch('/api/trades/' + encodeURIComponent(tradeKey) + '/exit', { method: 'POST' });
+    const d = await r.json();
+    if (d.success) {
+      loadStatus();
+      loadJournal();
+    } else {
+      alert('Exit failed: ' + (d.reason || 'Unknown'));
+      btn.disabled = false;
+      btn.textContent = 'Exit';
+    }
+  } catch (e) {
+    alert('Exit failed: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = 'Exit';
+  }
+}
+
+async function cancelOrder(orderId, btn) {
+  if (!confirm('Cancel order ' + orderId + '?')) return;
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const r = await fetch('/api/orders/' + encodeURIComponent(orderId), { method: 'DELETE' });
+    const d = await r.json();
+    if (d.status === 'ok') {
+      loadOrders();
+    } else {
+      alert('Cancel failed: ' + (d.message || 'Unknown'));
+      btn.disabled = false;
+      btn.textContent = 'Cancel';
+    }
+  } catch (e) {
+    alert('Cancel failed: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = 'Cancel';
+  }
+}
+
+// ── Full refresh ───────────────────────────────────────────────
+async function refreshAll() {
+  $('updatedAt').textContent = 'Refreshing...';
+  await Promise.all([loadStatus(), loadOrders(), loadJournal(), loadStats()]);
+  if (!isSandbox) loadFunds();
+  if (!sseConnected) $('updatedAt').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
+
+// ── Init ───────────────────────────────────────────────────────
+connectSSE();
+detectMode().then(() => refreshAll());
+
+// Fallback poll (stats, journal, orders, funds every 15s)
+// SSE handles P&L + active trades in real-time
+setInterval(() => {
+  loadJournal();
+  loadStats();
+  loadOrders();
+  if (!isSandbox) loadFunds();
+}, 15000);
+</script>
+</body>
+</html>
