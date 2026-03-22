@@ -30,4 +30,4 @@ function isMarketHours() {
   return checkMarketHours().inHours;
 }
 
-module.exports = { checkMarketHours, isMarketHours, getISTTime };
+module.exports = { checkMarketHours, isMarketHours };

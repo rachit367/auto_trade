@@ -14,6 +14,9 @@ const { tradeStateManager } = require('./src/memory/tradeStateManager');
 const { registerTokenRoutes } = require('./src/trading/tokenServer');
 const marketDataManager = require('./src/trading/marketDataManager');
 const eventBus = require('./src/utils/eventBus');
+const { handleExitPosition } = require('./src/trading/tradeEngine');
+const journalManager = require('./src/trading/journalManager');
+const { disconnectTelegram } = require('./src/telegram/telegramClient');
 
 const app = express();
 app.use(express.json());
@@ -300,7 +303,6 @@ eventBus.on('snapshot', (payload) => sseBroadcast('snapshot', payload));
 // ── Manual exit a specific trade (dashboard Exit button) ───────
 app.post('/api/trades/:tradeKey/exit', async (req, res) => {
   try {
-    const { handleExitPosition } = require('./src/trading/tradeEngine');
     const result = await handleExitPosition({}, req.params.tradeKey, 'MANUAL_DASHBOARD');
     res.json(result);
   } catch (err) {
@@ -690,7 +692,6 @@ app.get('/pnl/charges', async (req, res) => {
 // ── Trade Journal & Stats ────────────────────────────────────
 app.get('/journal', async (req, res) => {
   try {
-    const journalManager = require('./src/trading/journalManager');
     const limit = parseInt(req.query.limit, 10) || 50;
     const skip = parseInt(req.query.skip, 10) || 0;
     const history = await journalManager.getHistory(limit, skip);
@@ -702,7 +703,6 @@ app.get('/journal', async (req, res) => {
 
 app.get('/stats', async (_req, res) => {
   try {
-    const journalManager = require('./src/trading/journalManager');
     const stats = await journalManager.getPerformanceStats();
     res.json({ status: 'success', data: stats });
   } catch (err) {
@@ -729,13 +729,11 @@ const shutdown = async (signal) => {
     tradeStateManager._saveState();
 
     try {
-      const { disconnectTelegram } = require('./src/telegram/telegramClient');
       await disconnectTelegram();
     } catch (e) { logger.warn(`[Shutdown] Telegram disconnect: ${e.message}`); }
 
     try {
-      const { disconnect: disconnectMarketData } = require('./src/trading/marketDataManager');
-      disconnectMarketData();
+      marketDataManager.disconnect();
     } catch (e) { logger.warn(`[Shutdown] MarketData disconnect: ${e.message}`); }
 
     try {

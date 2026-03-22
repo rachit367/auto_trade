@@ -176,7 +176,7 @@ function subscribe(instrumentKeys, mode = 'ltpc') {
  */
 function subscribeToActiveTrades() {
   const activeTrades = tradeStateManager.getActiveTrades();
-  const keys = Object.values(activeTrades).map(t => t.instrumentToken).filter(Boolean);
+  const keys = activeTrades.map(t => t.instrumentToken).filter(Boolean);
   if (keys.length > 0) {
     subscribe([...new Set(keys)], 'ltpc');
   }
@@ -217,11 +217,6 @@ function handlePortfolioMessage(data) {
     if (type === 'order_update' || data?.order_id) {
       const order = data;
       logger.info(`[Portfolio WS] 🔔 Order ${order.status || ''}: ${order.order_id || ''} — ${order.symbol || order.instrument_token || ''}`);
-
-      // Emit to tradeStateManager or any registered handler
-      if (typeof tradeStateManager.onOrderUpdate === 'function') {
-        tradeStateManager.onOrderUpdate(order);
-      }
     }
   } catch (err) {
     logger.error(`[Portfolio WS] Failed to handle message: ${err.message}`);

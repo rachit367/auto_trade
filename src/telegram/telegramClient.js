@@ -225,7 +225,7 @@ async function fetchLatestMessages(limit = 20) {
 
     messageHistory = [...messageHistory, ...newMessages].slice(-MAX_HISTORY);
 
-    logger.info(`[Telegram] Fetched ${parsed.length} messages, ${newMessages.length} are new.`);
+    logger.debug(`[Telegram] Fetched ${parsed.length} messages, ${newMessages.length} are new.`);
 
     return {
       newMessages,
@@ -259,6 +259,5 @@ module.exports = {
   fetchLatestMessages,
   getMessageHistory,
   disconnectTelegram,
-  onNewMessage,
   drainMessageQueue,
 };

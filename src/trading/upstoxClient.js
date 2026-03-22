@@ -662,7 +662,6 @@ module.exports = {
   // Market Info
   getMarketStatus,
   getMarketHolidays,
-  getMarketHoliday,
   getExchangeTimings,
 
   // Charges

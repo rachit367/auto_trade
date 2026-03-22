@@ -123,7 +123,7 @@ async function runPipeline() {
     const snapshot = tradeStateManager.getSnapshot();
     logger.info(
       `[Cron] State snapshot — activeTrades: ${snapshot.activeTrades.length}, ` +
-      `tradesToday: ${snapshot.tradesToday}, dailyPnL: ₹${snapshot.dailyPnL.toFixed(2)}`
+      `tradesToday: ${snapshot.tradesToday}, realizedPnL: ₹${snapshot.realizedPnL.toFixed(2)}`
     );
 
   } catch (error) {
